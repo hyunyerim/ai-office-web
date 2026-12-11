@@ -19,9 +19,14 @@
   var POLL_OFFICE_MS = 25000;
   var POLL_ROOM_MS = 28000;
 
+  // source → 화자 / 화자 키 → 표시 정보
   var ROLE = {
     web: { key: "muse", name: "뮤즈", avatar: "✨" },
     "agent-room": { key: "muse", name: "뮤즈", avatar: "✨" },
+    pickle: { key: "pickle", name: "피클", avatar: "🥒" },
+  };
+  var ROLES = {
+    muse: { key: "muse", name: "뮤즈", avatar: "✨" },
     pickle: { key: "pickle", name: "피클", avatar: "🥒" },
   };
 
@@ -553,7 +558,7 @@
     opts = opts || {};
     var row = el("div", "msg-row" + (roleKey === "me" ? " me" : ""));
 
-    var role = roleKey === "pickle" ? ROLE.pickle : ROLE.muse;
+    var role = ROLES[roleKey] || ROLES.muse;
     if (roleKey !== "me") {
       row.appendChild(el("div", "avatar " + role.key, role.avatar));
     }
@@ -604,13 +609,13 @@
 
     items.forEach(function (item) {
       var isMeeting = !!item.meeting_id && Number(item.max_turns) > 1;
-      var mine = !!state.myIds[item.id];
       var turn = isMeeting ? { n: item.turn_index, max: item.max_turns } : null;
 
       // 2턴 이후 중계문은 말풍선 대신 가운데 한 줄 배지로 접는다.
+      // 1턴(회의 시작)과 1회 질문은 나의 지시 말풍선이다.
       if (isMeeting && Number(item.turn_index) >= 2) {
         container.appendChild(relayBadge(item));
-      } else if (mine || !isMeeting) {
+      } else {
         container.appendChild(bubbleRow("me", displayText(item), { time: item.created_at }));
       }
 
