@@ -304,6 +304,21 @@ check("로그아웃하면 로그인 화면으로 돌아간다", () => {
   assert.equal(visible("screen-app"), false);
 });
 
+// 만료·위조 세션 → 401 → 로그아웃 화면 복귀
+globalThis.sessionStorage.setItem(
+  "ai_office_session_v1",
+  JSON.stringify({ token: "forged.token", email: "owner@example.com", exp: Math.floor(Date.now() / 1000) + 3600 })
+);
+new Function(source)();
+(documentListeners.DOMContentLoaded || []).slice(-1).forEach((handler) => handler());
+await sleep(1500);
+
+check("위조 세션이면 로그인 화면으로 돌아간다", () => {
+  assert.equal(visible("screen-login"), true, "로그인 화면이 아님");
+  assert.equal(visible("screen-app"), false, "앱 화면이 남아 있음");
+  assert.match(textOf("login-notice"), /만료|로그인/);
+});
+
 const failed = results.filter((r) => r[0] === "FAIL");
 results.forEach(([status, name]) => console.log(status + " · " + name));
 console.log(`\n${results.length - failed.length}/${results.length} passed`);
